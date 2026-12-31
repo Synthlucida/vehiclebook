@@ -1067,7 +1067,7 @@
     odoHint:"Enter the odometer reading at the start and end of the trip.",
     odoErr:"The end odometer reading must be higher than the start reading.",
     fillFirst:"Fill in the trip details first",
-    saved:"Entry saved", changesSaved:"Changes saved", svcSaved:"Service entry saved",
+    saved:"Entry saved", changesSaved:"Changes saved", svcEmpty:"Fill in at least the price, odometer, next due date or a note", svcSaved:"Service entry saved",
     editing:"Editing the entry from ", saveLabel:"Save entry", saveChanges:"Save changes",
     loaded:"Entry loaded for editing", editCancelled:"Edit cancelled", formCleared:"Form cleared",
     confirmDelTrip:"Delete this trip entry?", confirmDelSvc:"Delete this service entry?", deleted:"Entry deleted",
@@ -1241,7 +1241,7 @@
       id: id,
       purpose: PURPOSE_LABELS[e.purpose] ? e.purpose : "sluzebni",
       date: String(e.date),
-      vehicle: importedVehicle(e.vehicle),
+      vehicle: canonicalVehicle(importedVehicle(e.vehicle)),
       fromPlace: e.fromPlace ? String(e.fromPlace).slice(0,60) : "",
       toPlace: e.toPlace ? String(e.toPlace).slice(0,60) : "",
       odoStart: s,
@@ -1259,7 +1259,7 @@
       id: id,
       type: SERVICE_TYPE_LABELS[e.type] ? e.type : "jine",
       date: String(e.date),
-      vehicle: importedVehicle(e.vehicle),
+      vehicle: canonicalVehicle(importedVehicle(e.vehicle)),
       odo: isFinite(odo) ? odo : null,
       price: isFinite(price) ? price : null,
       currency: CURRENCIES[e.currency] ? e.currency : "CZK",
@@ -1701,6 +1701,7 @@
       nextDate: els.sNextDate.value || "",
       notes: els.sNotes.value.trim()
     };
+    if(rec.odo === null && rec.price === null && !rec.nextDate && !rec.notes){ showToast(T.svcEmpty); return; }
     var entries = loadServiceEntries(), idx = -1;
     if(editingServiceId !== null){
       for(var i=0;i<entries.length;i++){ if(String(entries[i].id) === String(editingServiceId)){ idx = i; break; } }
@@ -1745,7 +1746,7 @@
 
   function renderServiceVehicleOptions(){
     var registry = ensureVehiclesRegistered();
-    var currentSel = els.serviceVehicleFilter.value;
+    var currentSel = activeServiceVehicle;
     var html = '<option value="all">All vehicles</option>';
     registry.forEach(function(v){ html += '<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>'; });
     els.serviceVehicleFilter.innerHTML = html;
@@ -2032,6 +2033,8 @@
     currentVehicle = v;
     activeVehicle = v;
     activeServiceVehicle = v;
+    renderVehicleOptions();
+    renderServiceVehicleOptions();
     if(els.vehicleFilter) els.vehicleFilter.value = v;
     if(els.serviceVehicleFilter) els.serviceVehicleFilter.value = v;
 
@@ -2134,6 +2137,9 @@
       setServiceEditing(null); clearServiceForm();
     }
 
+    if(activeVehicle === name) activeVehicle = currentVehicle === name ? "all" : currentVehicle;
+    if(activeServiceVehicle === name) activeServiceVehicle = currentVehicle === name ? "all" : currentVehicle;
+
     if(currentVehicle === name){
       setCurrentVehicle("all");
     } else {
@@ -2177,8 +2183,10 @@
     if(els.vehicle.value.trim() === oldName) els.vehicle.value = newName;
     if(els.sVehicle.value.trim() === oldName) els.sVehicle.value = newName;
 
+    if(activeVehicle === oldName) activeVehicle = newName;
+    if(activeServiceVehicle === oldName) activeServiceVehicle = newName;
     if(currentVehicle === oldName){
-      currentVehicle = newName; activeVehicle = newName; activeServiceVehicle = newName;
+      currentVehicle = newName;
       persistCurrentVehicle();
     }
 
@@ -2202,7 +2210,7 @@
     var registry = ensureVehiclesRegistered();
     els.vehicleList.innerHTML = registry.map(function(v){ return '<option value="'+escapeHtml(v)+'">'; }).join("");
 
-    var currentSel = els.vehicleFilter.value;
+    var currentSel = activeVehicle;
     var html = '<option value="all">All vehicles</option>';
     registry.forEach(function(v){ html += '<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>'; });
     els.vehicleFilter.innerHTML = html;

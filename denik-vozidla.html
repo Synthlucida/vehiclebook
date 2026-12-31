@@ -1065,7 +1065,7 @@
     odoHint:"Zadejte stav tachometru na začátku a na konci jízdy.",
     odoErr:"Konečný stav tachometru musí být vyšší než počáteční.",
     fillFirst:"Nejdřív vyplňte jízdu",
-    saved:"Záznam uložen", changesSaved:"Změny uloženy", svcSaved:"Servisní záznam uložen",
+    saved:"Záznam uložen", changesSaved:"Změny uloženy", svcEmpty:"Vyplňte aspoň cenu, tachometr, příští termín nebo poznámku", svcSaved:"Servisní záznam uložen",
     editing:"Upravujete záznam z ", saveLabel:"Uložit záznam", saveChanges:"Uložit změny",
     loaded:"Záznam načten k úpravě", editCancelled:"Úprava zrušena", formCleared:"Formulář vymazán",
     confirmDelTrip:"Smazat tento záznam jízdy?", confirmDelSvc:"Smazat tento servisní záznam?", deleted:"Záznam smazán",
@@ -1239,7 +1239,7 @@
       id: id,
       purpose: PURPOSE_LABELS[e.purpose] ? e.purpose : "sluzebni",
       date: String(e.date),
-      vehicle: importedVehicle(e.vehicle),
+      vehicle: canonicalVehicle(importedVehicle(e.vehicle)),
       fromPlace: e.fromPlace ? String(e.fromPlace).slice(0,60) : "",
       toPlace: e.toPlace ? String(e.toPlace).slice(0,60) : "",
       odoStart: s,
@@ -1257,7 +1257,7 @@
       id: id,
       type: SERVICE_TYPE_LABELS[e.type] ? e.type : "jine",
       date: String(e.date),
-      vehicle: importedVehicle(e.vehicle),
+      vehicle: canonicalVehicle(importedVehicle(e.vehicle)),
       odo: isFinite(odo) ? odo : null,
       price: isFinite(price) ? price : null,
       currency: CURRENCIES[e.currency] ? e.currency : "CZK",
@@ -1699,6 +1699,7 @@
       nextDate: els.sNextDate.value || "",
       notes: els.sNotes.value.trim()
     };
+    if(rec.odo === null && rec.price === null && !rec.nextDate && !rec.notes){ showToast(T.svcEmpty); return; }
     var entries = loadServiceEntries(), idx = -1;
     if(editingServiceId !== null){
       for(var i=0;i<entries.length;i++){ if(String(entries[i].id) === String(editingServiceId)){ idx = i; break; } }
@@ -1743,7 +1744,7 @@
 
   function renderServiceVehicleOptions(){
     var registry = ensureVehiclesRegistered();
-    var currentSel = els.serviceVehicleFilter.value;
+    var currentSel = activeServiceVehicle;
     var html = '<option value="all">Všechna vozidla</option>';
     registry.forEach(function(v){ html += '<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>'; });
     els.serviceVehicleFilter.innerHTML = html;
@@ -2030,6 +2031,8 @@
     currentVehicle = v;
     activeVehicle = v;
     activeServiceVehicle = v;
+    renderVehicleOptions();
+    renderServiceVehicleOptions();
     if(els.vehicleFilter) els.vehicleFilter.value = v;
     if(els.serviceVehicleFilter) els.serviceVehicleFilter.value = v;
 
@@ -2132,6 +2135,9 @@
       setServiceEditing(null); clearServiceForm();
     }
 
+    if(activeVehicle === name) activeVehicle = currentVehicle === name ? "all" : currentVehicle;
+    if(activeServiceVehicle === name) activeServiceVehicle = currentVehicle === name ? "all" : currentVehicle;
+
     if(currentVehicle === name){
       setCurrentVehicle("all");
     } else {
@@ -2175,8 +2181,10 @@
     if(els.vehicle.value.trim() === oldName) els.vehicle.value = newName;
     if(els.sVehicle.value.trim() === oldName) els.sVehicle.value = newName;
 
+    if(activeVehicle === oldName) activeVehicle = newName;
+    if(activeServiceVehicle === oldName) activeServiceVehicle = newName;
     if(currentVehicle === oldName){
-      currentVehicle = newName; activeVehicle = newName; activeServiceVehicle = newName;
+      currentVehicle = newName;
       persistCurrentVehicle();
     }
 
@@ -2200,7 +2208,7 @@
     var registry = ensureVehiclesRegistered();
     els.vehicleList.innerHTML = registry.map(function(v){ return '<option value="'+escapeHtml(v)+'">'; }).join("");
 
-    var currentSel = els.vehicleFilter.value;
+    var currentSel = activeVehicle;
     var html = '<option value="all">Všechna vozidla</option>';
     registry.forEach(function(v){ html += '<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>'; });
     els.vehicleFilter.innerHTML = html;
