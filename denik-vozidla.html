@@ -2008,7 +2008,7 @@
   }
 
   function slugify(s){
-    var out = String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0,30);
+    var out = String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0,30);
     return out || "vozidlo";
   }
 
@@ -2084,10 +2084,12 @@
     if(chip){ setCurrentVehicle(chip.getAttribute("data-vehicle")); }
   });
 
+  function isReservedName(n){ return ["all","unnamed","bez názvu"].indexOf(n.toLowerCase()) !== -1; }
+
   function addVehicle(){
     var name = (els.newVehicleName.value || "").trim().slice(0,30);
     if(!name){ showToast("Zadejte název vozidla"); return; }
-    if(name.toLowerCase() === "all"){ showToast("Tento název je vyhrazený, zvolte jiný"); return; }
+    if(isReservedName(name)){ showToast("Tento název je vyhrazený, zvolte jiný"); return; }
     var registry = loadVehicleRegistry();
     var existing = registry.filter(function(v){ return v.toLowerCase() === name.toLowerCase(); })[0];
     if(existing){
@@ -2159,7 +2161,7 @@
     if(input === null) return;
     var newName = input.trim().slice(0,30);
     if(!newName || newName === oldName) return;
-    if(newName.toLowerCase() === "all"){ showToast("Tento název je vyhrazený, zvolte jiný"); return; }
+    if(isReservedName(newName)){ showToast("Tento název je vyhrazený, zvolte jiný"); return; }
 
     var registry = loadVehicleRegistry();
     var collision = registry.filter(function(v){ return v !== oldName && v.toLowerCase() === newName.toLowerCase(); })[0];
