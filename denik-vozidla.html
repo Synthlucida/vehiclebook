@@ -1540,7 +1540,7 @@
     }
 
     lastCalc = {
-      purpose: purpose, date: els.date.value || todayStr(), vehicle: els.vehicle.value.trim(),
+      purpose: purpose, date: els.date.value || todayStr(), vehicle: els.vehicle.value.trim() || (currentVehicle !== "all" ? currentVehicle : ""),
       fromPlace: els.fromPlace.value.trim(), toPlace: els.toPlace.value.trim(),
       odoStart: odoStart, odoEnd: odoEnd, distance: distance,
       driver: els.driver.value.trim(), mapLink: mapLink, notes: els.notes.value.trim()
