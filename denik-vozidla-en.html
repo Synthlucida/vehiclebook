@@ -1316,7 +1316,7 @@
     incoming.forEach(function(raw){
       var same = byId[String(raw.id)], price = parseFloat(raw.price);
       price = isFinite(price) ? price : null;
-      if(same && same.date === String(raw.date) && same.type === raw.type && same.price === price){ skipped++; return; }
+      if(same && same.date === String(raw.date) && same.type === (SERVICE_TYPE_LABELS[raw.type] ? raw.type : "jine") && same.price === price){ skipped++; return; }
       var rec = normService(raw, safeId(raw.id, taken));
       existing.push(rec); byId[String(rec.id)] = rec; added++;
     });
@@ -1473,10 +1473,11 @@
     if(v !== el.value) el.value = v;
   }
   /* "45 120", "45.120" (CZ) and "45,120" (EN) are thousands, not decimals */
-  function parseNum(str){
+  function parseNum(str, dec){
+    dec = dec || T.decSep;
     var v = String(str || "").replace(/\s/g, "");
-    var grouped = T.decSep === "," ? /^[1-9]\d{0,2}(\.\d{3})+(,\d*)?$/ : /^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/;
-    if(grouped.test(v)) v = v.split(T.decSep === "," ? "." : ",").join("");
+    var grouped = dec === "," ? /^[1-9]\d{0,2}(\.\d{3})+(,\d*)?$/ : /^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/;
+    if(grouped.test(v)) v = v.split(dec === "," ? "." : ",").join("");
     v = v.replace(/,/g, ".");
     var i = v.lastIndexOf(".");
     if(i !== -1) v = v.slice(0, i).replace(/\./g, "") + v.slice(i);
@@ -2387,6 +2388,7 @@
     if(restoring) return;
     try {
       localStorage.setItem(STORAGE_STATE, JSON.stringify({
+        lang: T.lang,
         purpose: purpose,
         date: els.date.value,
         day: todayStr(),
@@ -2408,6 +2410,14 @@
     var s = null;
     try { s = JSON.parse(localStorage.getItem(STORAGE_STATE)); } catch(e){}
     if(!s || typeof s !== "object"){ els.date.value = todayStr(); return; }
+    /* the draft was typed in the other language version: convert the odometer text */
+    if(s.lang && s.lang !== T.lang){
+      ["odoStart","odoEnd","autoOdo"].forEach(function(k){
+        if(!s[k]) return;
+        var n = parseNum(s[k], s.lang === "en" ? "." : ",");
+        if(isFinite(n)) s[k] = numStr(n);
+      });
+    }
     restoring = true;
     try {
       if(PURPOSE_LABELS[s.purpose]) setPurpose(s.purpose);
@@ -2452,7 +2462,7 @@
   }
 
   function rowsToCsv(rows){
-    return rows.map(function(r){ return r.map(csvEscape).join(";"); }).join("\r\n");
+    return rows.map(function(r){ return r.map(csvEscape).join(","); }).join("\r\n");
   }
 
   els.exportRoutesCsvBtn.addEventListener("click", function(){
@@ -2686,7 +2696,7 @@
   document.getElementById("unlockClose").addEventListener("click",function(){ dlg.close(); });
   document.getElementById("unlockForm").addEventListener("submit",function(ev){
     ev.preventDefault();
-    var code=input.value.trim().toUpperCase();
+    var code=input.value.trim();
     if(!window.crypto||!crypto.subtle){ msg.textContent="The code could not be checked in this browser. Open the page over https."; return; }
     crypto.subtle.digest("SHA-256",new TextEncoder().encode(code)).then(function(buf){
       var hex=Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,"0"); }).join("");
