@@ -954,6 +954,8 @@
     <br>
     <a href="https://synthlucida.com/hub-cz.html">SYNTHLUCIDA HUB</a>
     <span class="sep">·</span>
+    <a href="https://synthlucida.com/vehiclebook/">O appce</a>
+    <span class="sep">·</span>
     <a href="https://synthlucida.com/vehiclebook/denik-vozidla-privacy.html">Zásady ochrany soukromí</a>
   </footer>
 </div>
@@ -1910,10 +1912,10 @@
   });
 
   els.exportServiceJsonBtn.addEventListener("click", function(){
-    var entries = serviceForVehicle(currentVehicle);
+    var entries = serviceForVehicle(activeServiceVehicle);
     if(!entries.length){ showToast("Žádné záznamy k exportu"); return; }
-    var payload = { app: "denik-vozidla-servis", version: 1, vehicle: currentVehicle, exportedAt: new Date().toISOString(), entries: entries };
-    var suffix = currentVehicle !== "all" ? "-" + slugify(currentVehicle) : "";
+    var payload = { app: "denik-vozidla-servis", version: 1, vehicle: activeServiceVehicle, exportedAt: new Date().toISOString(), entries: entries };
+    var suffix = activeServiceVehicle !== "all" ? "-" + slugify(activeServiceVehicle) : "";
     downloadBlob("servisni-denik" + suffix + "-" + Date.now() + ".json", JSON.stringify(payload, null, 2), "application/json;charset=utf-8;");
     showToast("Servisní záznamy exportovány do souboru");
   });
@@ -2437,10 +2439,10 @@
   });
 
   els.exportRoutesJsonBtn.addEventListener("click", function(){
-    var entries = entriesForVehicle(currentVehicle);
+    var entries = entriesForVehicle(activeVehicle);
     if(!entries.length){ showToast("Žádné záznamy k exportu"); return; }
-    var payload = { app: "denik-vozidla", version: 1, vehicle: currentVehicle, exportedAt: new Date().toISOString(), entries: entries };
-    var suffix = currentVehicle !== "all" ? "-" + slugify(currentVehicle) : "";
+    var payload = { app: "denik-vozidla", version: 1, vehicle: activeVehicle, exportedAt: new Date().toISOString(), entries: entries };
+    var suffix = activeVehicle !== "all" ? "-" + slugify(activeVehicle) : "";
     downloadBlob("denik-vozidla" + suffix + "-" + Date.now() + ".json", JSON.stringify(payload, null, 2), "application/json;charset=utf-8;");
     showToast("Záznamy exportovány do souboru");
   });
