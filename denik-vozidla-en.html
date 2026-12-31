@@ -2220,6 +2220,7 @@
     els.vehicleFilter.innerHTML = html;
     if(registry.indexOf(currentSel) !== -1 || currentSel === "all") els.vehicleFilter.value = currentSel;
 
+    renderServiceVehicleOptions();
     renderVehicleSwitcher();
   }
 
