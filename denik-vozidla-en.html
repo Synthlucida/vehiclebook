@@ -520,6 +520,7 @@
   a.btn{ text-decoration:none; }
   .btn.promo-btn{ display:inline-flex; border-color:rgba(167,139,250,0.55); background:rgba(167,139,250,0.18); }
   .btn.promo-btn:hover{ background:rgba(167,139,250,0.32); box-shadow:0 0 18px rgba(167,139,250,0.35); }
+  .promo-link{ display:block; width:fit-content; margin:10px auto 0; font-family:'Poppins', sans-serif; font-size:12px; color:rgba(255,255,255,0.7); }
 
   /* ---- review 09/2026 #2 ---- */
   /* labels in the two-column rows were cut off on phones ("Tachometr …" – start and end looked the same at 320 px);
@@ -535,6 +536,16 @@
   #routesList::-webkit-scrollbar-thumb, #serviceList::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.22); border-radius:6px; }
   /* "SYNTHLUCIDA · VEHICLE LOGBOOK" is longer than the Czech title and was cut off on both sides on every phone */
   .brand{ font-size:clamp(11.5px, 3.65vw, 17px); letter-spacing:clamp(0.4px, 0.3vw, 1.5px); }
+  .unlock-btn{ font-family:'Poppins', sans-serif; font-size:12px; color:rgba(255,255,255,0.75); background:rgba(167,139,250,0.14); border:1px solid rgba(167,139,250,0.45); border-radius:999px; padding:7px 16px; cursor:pointer; }
+  .unlock-btn:hover{ background:rgba(167,139,250,0.3); color:#fff; }
+  #unlockDialog{ width:min(360px, calc(100% - 32px)); background:#141826; color:#fff; border:1px solid rgba(167,139,250,0.45); border-radius:18px; padding:22px; font-family:'Poppins', sans-serif; text-align:center; }
+  #unlockDialog::backdrop{ background:rgba(0,0,0,0.65); }
+  #unlockDialog label{ display:block; font-size:14px; margin-bottom:12px; }
+  #unlockCode{ width:100%; box-sizing:border-box; font-size:16px; text-align:center; padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.25); background:rgba(255,255,255,0.06); color:#fff; }
+  #unlockError{ min-height:18px; font-size:12px; color:#fca5a5; margin:8px 0; }
+  .unlock-actions{ display:flex; gap:10px; justify-content:center; margin-bottom:14px; }
+  #unlockDialog a{ font-size:12.5px; color:#c4b5fd; }
+  .no-promo .promo-card, .no-promo .unlock-btn{ display:none !important; }
 </style>
 </head>
 <body>
@@ -552,6 +563,7 @@
       <a href="denik-vozidla.html" hreflang="cs" lang="cs" aria-label="CZ – přepnout na češtinu">CZ</a>
       <span aria-current="true">EN</span>
     </nav>
+    <button type="button" class="unlock-btn" id="unlockOpen">Remove links</button>
     <h1 class="sr-only">SYNTHLUCIDA VEHICLE LOGBOOK – free online mileage log</h1>
   </header>
 
@@ -930,6 +942,14 @@
       </div>
     </div>
   </details>
+
+  <section class="card promo-card" aria-label="PageZen – website builder">
+    <div class="promo-icon">🌐</div>
+    <div class="promo-title">Need a website? Build it yourself</div>
+    <div class="promo-desc">PageZen builds a website or a small shop like filling in a form, with a live preview. Download clean HTML for any hosting for free.</div>
+    <a href="https://synthlucida.com/pagezen/" class="btn primary promo-btn" target="_blank" rel="noopener">Build a website for free</a>
+    <a class="promo-link" href="https://uklidnito.gumroad.com/l/pagezen" target="_blank" rel="noopener">PageZen on Gumroad</a>
+  </section>
 
   <section class="card" id="backupSection" aria-label="Complete data backup">
     <h2>Complete backup</h2>
@@ -2634,6 +2654,42 @@
     persistState();
   }
   init();
+})();
+</script>
+<dialog id="unlockDialog" aria-label="Remove links">
+  <form id="unlockForm">
+    <label for="unlockCode">Enter your code to remove the banners</label>
+    <input id="unlockCode" type="text" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <div id="unlockError" role="alert"></div>
+    <div class="unlock-actions">
+      <button type="submit" class="unlock-btn">Unlock</button>
+      <button type="button" class="unlock-btn" id="unlockClose">Close</button>
+    </div>
+  </form>
+  <a id="unlockBuy" href="https://uklidnito.gumroad.com" target="_blank" rel="noopener">No code? Get it on Gumroad</a>
+</dialog>
+
+<script>
+(function(){
+  "use strict";
+  var HASH="47afa4a687a60757cd0536087baa09312b43a3ed204e14f89ac238c3cb4f2602", KEY="vehiclebookNoPromo", root=document.documentElement;
+  var dlg=document.getElementById("unlockDialog"), input=document.getElementById("unlockCode"), msg=document.getElementById("unlockError");
+  try{ if(localStorage.getItem(KEY)===HASH) root.classList.add("no-promo"); }catch(e){}
+  document.getElementById("unlockOpen").addEventListener("click",function(){ input.value=""; msg.textContent=""; dlg.showModal(); input.focus(); });
+  document.getElementById("unlockClose").addEventListener("click",function(){ dlg.close(); });
+  document.getElementById("unlockForm").addEventListener("submit",function(ev){
+    ev.preventDefault();
+    var code=input.value.trim().toUpperCase();
+    if(!window.crypto||!crypto.subtle){ msg.textContent="The code could not be checked in this browser. Open the page over https."; return; }
+    crypto.subtle.digest("SHA-256",new TextEncoder().encode(code)).then(function(buf){
+      var hex=Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,"0"); }).join("");
+      if(hex!==HASH){ msg.textContent="That code is not correct. Check it and try again."; return; }
+      try{ localStorage.setItem(KEY,HASH); }catch(e){}
+      root.classList.add("no-promo"); dlg.close();
+      var toast=document.getElementById("toast"); toast.textContent="Links removed"; toast.classList.add("show");
+      setTimeout(function(){ toast.classList.remove("show"); },2500);
+    });
+  });
 })();
 </script>
 </body>

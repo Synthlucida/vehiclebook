@@ -520,6 +520,7 @@
   a.btn{ text-decoration:none; }
   .btn.promo-btn{ display:inline-flex; border-color:rgba(167,139,250,0.55); background:rgba(167,139,250,0.18); }
   .btn.promo-btn:hover{ background:rgba(167,139,250,0.32); box-shadow:0 0 18px rgba(167,139,250,0.35); }
+  .promo-link{ display:block; width:fit-content; margin:10px auto 0; font-family:'Poppins', sans-serif; font-size:12px; color:rgba(255,255,255,0.7); }
 
   /* ---- review 09/2026 #2 ---- */
   /* labels in the two-column rows were cut off on phones ("Tachometr …" – start and end looked the same at 320 px);
@@ -533,6 +534,16 @@
     padding-right:4px; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,0.25) transparent; }
   #routesList::-webkit-scrollbar, #serviceList::-webkit-scrollbar{ width:6px; }
   #routesList::-webkit-scrollbar-thumb, #serviceList::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.22); border-radius:6px; }
+  .unlock-btn{ font-family:'Poppins', sans-serif; font-size:12px; color:rgba(255,255,255,0.75); background:rgba(167,139,250,0.14); border:1px solid rgba(167,139,250,0.45); border-radius:999px; padding:7px 16px; cursor:pointer; }
+  .unlock-btn:hover{ background:rgba(167,139,250,0.3); color:#fff; }
+  #unlockDialog{ width:min(360px, calc(100% - 32px)); background:#141826; color:#fff; border:1px solid rgba(167,139,250,0.45); border-radius:18px; padding:22px; font-family:'Poppins', sans-serif; text-align:center; }
+  #unlockDialog::backdrop{ background:rgba(0,0,0,0.65); }
+  #unlockDialog label{ display:block; font-size:14px; margin-bottom:12px; }
+  #unlockCode{ width:100%; box-sizing:border-box; font-size:16px; text-align:center; padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.25); background:rgba(255,255,255,0.06); color:#fff; }
+  #unlockError{ min-height:18px; font-size:12px; color:#fca5a5; margin:8px 0; }
+  .unlock-actions{ display:flex; gap:10px; justify-content:center; margin-bottom:14px; }
+  #unlockDialog a{ font-size:12.5px; color:#c4b5fd; }
+  .no-promo .promo-card, .no-promo .unlock-btn{ display:none !important; }
 </style>
 </head>
 <body>
@@ -550,6 +561,7 @@
       <span aria-current="true">CZ</span>
       <a href="denik-vozidla-en.html" hreflang="en" lang="en" aria-label="EN – switch to English">EN</a>
     </nav>
+    <button type="button" class="unlock-btn" id="unlockOpen">Odstranit odkazy</button>
     <h1 class="sr-only">SYNTHLUCIDA DENÍK VOZIDLA – kniha jízd online zdarma</h1>
   </header>
 
@@ -928,6 +940,14 @@
       </div>
     </div>
   </details>
+
+  <section class="card promo-card" aria-label="PageZen – tvorba webu">
+    <div class="promo-icon">🌐</div>
+    <div class="promo-title">Potřebujete web? Poskládejte si ho sami</div>
+    <div class="promo-desc">PageZen poskládá web i malý eshop jako formulář, s živým náhledem. Hotové HTML si zdarma stáhnete na jakýkoli hosting.</div>
+    <a href="https://synthlucida.com/pagezen/?lang=cs" class="btn primary promo-btn" target="_blank" rel="noopener">Vytvořit web zdarma</a>
+    <a class="promo-link" href="https://uklidnito.gumroad.com/l/pagezen" target="_blank" rel="noopener">PageZen na Gumroadu</a>
+  </section>
 
   <section class="card" id="backupSection" aria-label="Kompletní záloha dat">
     <h2>Kompletní záloha</h2>
@@ -2632,6 +2652,42 @@
     persistState();
   }
   init();
+})();
+</script>
+<dialog id="unlockDialog" aria-label="Odstranit odkazy">
+  <form id="unlockForm">
+    <label for="unlockCode">Zadejte kód pro odstranění banerů</label>
+    <input id="unlockCode" type="text" placeholder="Kód" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <div id="unlockError" role="alert"></div>
+    <div class="unlock-actions">
+      <button type="submit" class="unlock-btn">Odemknout</button>
+      <button type="button" class="unlock-btn" id="unlockClose">Zavřít</button>
+    </div>
+  </form>
+  <a id="unlockBuy" href="https://uklidnito.gumroad.com" target="_blank" rel="noopener">Nemáte kód? Získejte ho na Gumroadu</a>
+</dialog>
+
+<script>
+(function(){
+  "use strict";
+  var HASH="47afa4a687a60757cd0536087baa09312b43a3ed204e14f89ac238c3cb4f2602", KEY="vehiclebookNoPromo", root=document.documentElement;
+  var dlg=document.getElementById("unlockDialog"), input=document.getElementById("unlockCode"), msg=document.getElementById("unlockError");
+  try{ if(localStorage.getItem(KEY)===HASH) root.classList.add("no-promo"); }catch(e){}
+  document.getElementById("unlockOpen").addEventListener("click",function(){ input.value=""; msg.textContent=""; dlg.showModal(); input.focus(); });
+  document.getElementById("unlockClose").addEventListener("click",function(){ dlg.close(); });
+  document.getElementById("unlockForm").addEventListener("submit",function(ev){
+    ev.preventDefault();
+    var code=input.value.trim().toUpperCase();
+    if(!window.crypto||!crypto.subtle){ msg.textContent="Ověření se v tomto prohlížeči nezdařilo. Otevřete stránku přes https."; return; }
+    crypto.subtle.digest("SHA-256",new TextEncoder().encode(code)).then(function(buf){
+      var hex=Array.from(new Uint8Array(buf)).map(function(b){ return b.toString(16).padStart(2,"0"); }).join("");
+      if(hex!==HASH){ msg.textContent="Tento kód není správný. Zkontrolujte ho a zkuste to znovu."; return; }
+      try{ localStorage.setItem(KEY,HASH); }catch(e){}
+      root.classList.add("no-promo"); dlg.close();
+      var toast=document.getElementById("toast"); toast.textContent="Odkazy byly odstraněny"; toast.classList.add("show");
+      setTimeout(function(){ toast.classList.remove("show"); },2500);
+    });
+  });
 })();
 </script>
 </body>
